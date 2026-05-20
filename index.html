@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StockPro — Gestion Boutique</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#0f1117; --surface:#1a1d27; --surface2:#22263a;
+  --border:rgba(255,255,255,0.08); --accent:#4f7cff; --accent2:#00d4a0;
+  --warn:#f59e0b; --danger:#ef4444; --text:#f0f2ff; --muted:#7b82a8;
+  --radius:14px; --radius-sm:8px;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;}
+
+/* OVERLAY FULLSCREEN (login + modals) */
+.overlay{display:none;position:fixed;inset:0;z-index:400;}
+.overlay.open{display:flex;}
+
+/* LOGIN */
+#login-screen{background:var(--bg);flex-direction:column;align-items:center;justify-content:center;padding:24px;z-index:500;}
+.login-logo{font-family:'Space Grotesk',sans-serif;font-size:36px;font-weight:700;color:var(--accent);letter-spacing:-1px;margin-bottom:6px;}
+.login-tagline{font-size:13px;color:var(--muted);margin-bottom:40px;text-align:center;}
+.login-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:28px 24px;width:100%;max-width:360px;}
+.login-title{font-family:'Space Grotesk',sans-serif;font-size:16px;font-weight:600;margin-bottom:4px;}
+.login-sub{font-size:12px;color:var(--muted);margin-bottom:20px;}
+.login-preview{font-family:'Space Grotesk',sans-serif;font-size:20px;font-weight:700;color:var(--accent2);text-align:center;padding:12px;background:rgba(0,212,160,0.08);border-radius:var(--radius-sm);margin-bottom:16px;border:1px solid rgba(0,212,160,0.2);display:none;}
+.login-btn{width:100%;padding:13px;background:var(--accent);color:#fff;border:none;border-radius:var(--radius-sm);font-size:15px;font-weight:600;cursor:pointer;font-family:'Space Grotesk',sans-serif;}
+.login-footer{font-size:11px;color:var(--muted);text-align:center;margin-top:16px;}
+
+/* NAV */
+.nav{display:flex;align-items:center;justify-content:space-between;padding:14px 20px;background:var(--surface);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:100;}
+.nav-brand{font-family:'Space Grotesk',sans-serif;font-size:18px;font-weight:700;color:var(--accent);letter-spacing:-0.5px;}
+.nav-sub{font-size:11px;color:var(--muted);font-weight:400;display:block;}
+.nav-right{font-size:12px;color:var(--muted);}
+.nav-reset{background:transparent;border:1px solid rgba(255,255,255,0.12);border-radius:6px;color:var(--muted);font-size:11px;padding:4px 10px;cursor:pointer;}
+
+/* TABS */
+.tabs{display:flex;gap:4px;padding:12px 16px;background:var(--surface);border-bottom:1px solid var(--border);overflow-x:auto;}
+.tab{flex-shrink:0;padding:7px 16px;border-radius:20px;font-size:13px;font-weight:500;cursor:pointer;border:none;background:transparent;color:var(--muted);transition:all .2s;}
+.tab.active{background:var(--accent);color:#fff;}
+
+/* MAIN */
+.main{padding:16px;max-width:900px;margin:0 auto;}
+.page{display:none;} .page.active{display:block;}
+
+/* STATS */
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:20px;}
+@media(min-width:600px){.stats{grid-template-columns:repeat(4,1fr);}}
+.stat{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px;}
+.stat-label{font-size:11px;color:var(--muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:.05em;}
+.stat-val{font-family:'Space Grotesk',sans-serif;font-size:24px;font-weight:700;}
+.stat-val.warn{color:var(--warn);} .stat-val.danger{color:var(--danger);} .stat-val.ok{color:var(--accent2);}
+
+/* ALERT */
+.alert-banner{background:rgba(239,68,68,0.12);border:1px solid rgba(239,68,68,0.3);border-radius:var(--radius-sm);padding:12px 14px;margin-bottom:20px;display:flex;align-items:center;gap:10px;}
+.alert-dot{width:8px;height:8px;border-radius:50%;background:var(--danger);flex-shrink:0;animation:pulse 1.4s infinite;}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:.3;}}
+.alert-text{font-size:13px;font-weight:500;color:#fca5a5;}
+
+/* SECTION TITLE */
+.section-title{font-family:'Space Grotesk',sans-serif;font-size:14px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:10px;}
+
+/* PRODUCT LIST */
+.product-list{display:flex;flex-direction:column;gap:8px;}
+.product-row{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:12px 14px;display:flex;align-items:center;gap:12px;cursor:pointer;transition:border-color .2s;}
+.product-row:hover{border-color:var(--accent);}
+.product-row.rupture{border-left:3px solid var(--danger);} .product-row.faible{border-left:3px solid var(--warn);} .product-row.ok{border-left:3px solid var(--accent2);}
+.prod-icon{width:38px;height:38px;border-radius:var(--radius-sm);background:var(--surface2);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;}
+.prod-info{flex:1;min-width:0;}
+.prod-name{font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.prod-ref{font-size:11px;color:var(--muted);margin-top:2px;}
+.prod-right{text-align:right;flex-shrink:0;}
+.prod-stock{font-family:'Space Grotesk',sans-serif;font-size:18px;font-weight:700;}
+.prod-stock.danger{color:var(--danger);} .prod-stock.warn{color:var(--warn);} .prod-stock.ok{color:var(--accent2);}
+.prod-unit{font-size:11px;color:var(--muted);}
+.badge-status{font-size:10px;padding:2px 8px;border-radius:20px;font-weight:600;display:inline-block;margin-top:3px;}
+.badge-rupture{background:rgba(239,68,68,0.15);color:#fca5a5;} .badge-faible{background:rgba(245,158,11,0.15);color:#fcd34d;} .badge-ok{background:rgba(0,212,160,0.12);color:var(--accent2);}
+
+/* DETAIL */
+.detail{display:none;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px;margin-bottom:16px;}
+.detail.open{display:block;animation:fadeIn .2s ease;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:translateY(0)}}
+.detail-header{display:flex;align-items:center;gap:12px;margin-bottom:14px;}
+.detail-icon{width:48px;height:48px;border-radius:var(--radius-sm);background:var(--surface2);display:flex;align-items:center;justify-content:center;font-size:24px;}
+.detail-name{font-family:'Space Grotesk',sans-serif;font-size:17px;font-weight:700;}
+.detail-ref{font-size:12px;color:var(--muted);}
+.detail-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px;}
+.detail-stat{background:var(--surface2);border-radius:var(--radius-sm);padding:10px;text-align:center;}
+.detail-stat-val{font-family:'Space Grotesk',sans-serif;font-size:18px;font-weight:700;}
+.detail-stat-lbl{font-size:11px;color:var(--muted);margin-top:2px;}
+.history{font-size:13px;color:var(--muted);margin-bottom:8px;font-weight:500;}
+.hist-row{display:flex;justify-content:space-between;font-size:12px;padding:6px 0;border-bottom:1px solid var(--border);}
+.hist-row:last-child{border:none;}
+.hist-date{color:var(--muted);}
+.close-btn{font-size:12px;color:var(--muted);cursor:pointer;text-decoration:underline;display:inline-block;margin-top:10px;}
+
+/* FAB */
+.fab{position:fixed;bottom:24px;right:20px;width:52px;height:52px;border-radius:50%;background:var(--accent);border:none;color:#fff;font-size:26px;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 20px rgba(79,124,255,0.4);transition:transform .2s;z-index:200;}
+.fab:hover{transform:scale(1.08);}
+
+/* MODAL SHARED */
+.modal-bg{background:rgba(0,0,0,0.65);align-items:flex-end;justify-content:center;}
+@media(min-width:600px){.modal-bg.open{align-items:center;}}
+.modal{background:var(--surface);border-radius:var(--radius) var(--radius) 0 0;padding:20px;width:100%;max-width:480px;animation:slideUp .25s ease;}
+@media(min-width:600px){.modal{border-radius:var(--radius);}}
+@keyframes slideUp{from{transform:translateY(60px);opacity:0}to{transform:translateY(0);opacity:1}}
+.modal-title{font-family:'Space Grotesk',sans-serif;font-size:16px;font-weight:700;margin-bottom:16px;}
+
+/* FORMS */
+.form-group{margin-bottom:14px;}
+.form-label{font-size:12px;color:var(--muted);margin-bottom:5px;display:block;}
+.form-input{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:10px 12px;color:var(--text);font-size:14px;outline:none;font-family:'Inter',sans-serif;}
+.form-input:focus{border-color:var(--accent);}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.select-input{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:10px 12px;color:var(--text);font-size:14px;font-family:'Inter',sans-serif;outline:none;}
+.select-input:focus{border-color:var(--accent);}
+.btn-primary{width:100%;padding:12px;background:var(--accent);color:#fff;border:none;border-radius:var(--radius-sm);font-size:14px;font-weight:600;cursor:pointer;margin-top:4px;font-family:'Space Grotesk',sans-serif;}
+.btn-cancel{width:100%;padding:10px;background:transparent;color:var(--muted);border:1px solid var(--border);border-radius:var(--radius-sm);font-size:13px;cursor:pointer;margin-top:8px;}
+
+/* VENTE */
+.vente-form{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px;}
+.vente-summary{background:var(--surface2);border-radius:var(--radius-sm);padding:14px;margin:14px 0;}
+.vente-line{display:flex;justify-content:space-between;font-size:13px;padding:4px 0;}
+.vente-total{display:flex;justify-content:space-between;font-size:16px;font-weight:700;border-top:1px solid var(--border);padding-top:10px;margin-top:8px;font-family:'Space Grotesk',sans-serif;}
+
+/* RAPPORT */
+.rapport-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px;}
+.rapport-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px;}
+.rapport-val{font-family:'Space Grotesk',sans-serif;font-size:22px;font-weight:700;color:var(--accent);}
+.rapport-lbl{font-size:12px;color:var(--muted);margin-top:4px;}
+.bar-chart{margin-top:10px;margin-bottom:16px;}
+.bar-row{display:flex;align-items:center;gap:10px;margin-bottom:8px;font-size:12px;}
+.bar-label{width:80px;color:var(--muted);text-align:right;flex-shrink:0;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.bar-track{flex:1;background:var(--surface2);border-radius:4px;height:8px;}
+.bar-fill{height:8px;border-radius:4px;background:var(--accent);transition:width .8s ease;}
+.bar-fill.accent2{background:var(--accent2);}
+.bar-val{width:30px;text-align:right;color:var(--text);font-weight:500;}
+
+/* BOUTON CLÔTURE */
+.cloture-btn{width:100%;padding:13px;background:var(--accent2);color:#013d2d;border:none;border-radius:var(--radius-sm);font-size:14px;font-weight:700;cursor:pointer;font-family:'Space Grotesk',sans-serif;letter-spacing:.01em;}
+
+/* MODAL CLÔTURE */
+.cloture-inner{background:var(--surface);border-radius:var(--radius) var(--radius) 0 0;padding:24px 20px 28px;width:100%;max-width:440px;animation:slideUp .25s ease;max-height:90vh;overflow-y:auto;}
+@media(min-width:600px){.cloture-inner{border-radius:var(--radius);}}
+.cloture-header{display:flex;align-items:center;gap:10px;margin-bottom:18px;}
+.cloture-icon{width:42px;height:42px;border-radius:var(--radius-sm);background:rgba(0,212,160,.12);display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;}
+.cloture-title{font-family:'Space Grotesk',sans-serif;font-size:17px;font-weight:700;}
+.cloture-date{font-size:12px;color:var(--muted);margin-top:2px;}
+.cloture-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px;}
+.cloture-stat{background:var(--surface2);border-radius:var(--radius-sm);padding:14px 12px;text-align:center;}
+.cloture-val{font-family:'Space Grotesk',sans-serif;font-size:20px;font-weight:700;}
+.cloture-lbl{font-size:11px;color:var(--muted);margin-top:3px;}
+.cloture-section{font-size:12px;font-weight:500;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin:14px 0 8px;}
+.top-product{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);}
+.top-product:last-child{border:none;}
+.top-info{flex:1;font-size:13px;}
+.top-qty{font-size:12px;color:var(--muted);}
+.cloture-conseil{background:rgba(79,124,255,.08);border:1px solid rgba(79,124,255,.2);border-radius:var(--radius-sm);padding:10px 12px;font-size:12px;color:#a0b4ff;line-height:1.5;margin-bottom:14px;}
+.btn-close-cloture{width:100%;padding:11px;background:transparent;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:13px;cursor:pointer;color:var(--muted);}
+
+/* TOAST */
+.toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--accent2);color:#013d2d;padding:10px 20px;border-radius:20px;font-size:13px;font-weight:600;opacity:0;transition:all .3s;z-index:999;white-space:nowrap;pointer-events:none;}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login-screen" class="overlay open">
+  <div class="login-logo">⚡ StockPro</div>
+  <div class="login-tagline">Gestion de stock pour boutiques électroniques</div>
+  <div class="login-card">
+    <div class="login-title">Bienvenue 👋</div>
+    <div class="login-sub">Entrez le nom de votre boutique pour commencer</div>
+    <div class="form-group">
+      <label class="form-label">Nom de la boutique</label>
+      <input type="text" class="form-input" id="login-nom" placeholder="Ex: Elec Médina, Tech Shop..." maxlength="30"
+        oninput="previewBoutique(this.value)" onkeydown="if(event.key==='Enter')connexion()">
+    </div>
+    <div class="login-preview" id="login-preview"></div>
+    <div class="form-group">
+      <label class="form-label">Votre nom (gérant)</label>
+      <input type="text" class="form-input" id="login-gerant" placeholder="Ex: Moussa, Fatou..." maxlength="20"
+        onkeydown="if(event.key==='Enter')connexion()">
+    </div>
+    <button class="login-btn" onclick="connexion()">Accéder à mon tableau de bord →</button>
+    <div class="login-footer">Vos données restent sur cet appareil · Aucune connexion requise</div>
+  </div>
+</div>
+
+<!-- NAV -->
+<nav class="nav">
+  <div>
+    <span class="nav-brand" id="nav-brand">⚡ StockPro</span>
+    <span class="nav-sub" id="nav-sub">Boutique Électronique</span>
+  </div>
+  <div class="nav-right" id="clock"></div>
+  <button class="nav-reset" onclick="if(confirm('Réinitialiser toutes les données ?')){localStorage.clear();location.reload();}">Reset</button>
+</nav>
+
+<div class="tabs">
+  <button class="tab active" onclick="showPage('stock',this)">📦 Stock</button>
+  <button class="tab" onclick="showPage('vente',this)">💳 Vente</button>
+  <button class="tab" onclick="showPage('rapport',this)">📊 Rapport</button>
+</div>
+
+<div class="main">
+
+  <!-- STOCK -->
+  <div class="page active" id="page-stock">
+    <div class="stats" id="stat-block"></div>
+    <div class="alert-banner" id="alert-banner" style="display:none">
+      <div class="alert-dot"></div>
+      <div class="alert-text" id="alert-text"></div>
+    </div>
+    <div class="section-title">Produits</div>
+    <div class="detail" id="detail-panel"></div>
+    <div class="product-list" id="product-list"></div>
+  </div>
+
+  <!-- VENTE -->
+  <div class="page" id="page-vente">
+    <div class="vente-form">
+      <div class="section-title" style="margin-bottom:16px">Enregistrer une vente</div>
+      <div class="form-group">
+        <label class="form-label">Produit</label>
+        <select class="select-input" id="vente-produit" onchange="updateVente()">
+          <option value="">-- Choisir un produit --</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Quantité</label>
+        <input type="number" class="form-input" id="vente-qty" value="1" min="1" onchange="updateVente()">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Client (optionnel)</label>
+        <input type="text" class="form-input" id="vente-client" placeholder="Nom du client">
+      </div>
+      <div class="vente-summary" id="vente-summary" style="display:none">
+        <div class="vente-line"><span style="color:var(--muted)">Produit</span><span id="vs-prod">—</span></div>
+        <div class="vente-line"><span style="color:var(--muted)">Quantité</span><span id="vs-qty">—</span></div>
+        <div class="vente-line"><span style="color:var(--muted)">Prix unitaire</span><span id="vs-prix">—</span></div>
+        <div class="vente-total"><span>Total</span><span id="vs-total" style="color:var(--accent2)">—</span></div>
+      </div>
+      <button class="btn-primary" onclick="enregistrerVente()">✅ Confirmer la vente</button>
+    </div>
+  </div>
+
+  <!-- RAPPORT -->
+  <div class="page" id="page-rapport">
+    <div class="rapport-grid" id="rapport-stats"></div>
+    <div class="section-title">Ventes par produit (aujourd'hui)</div>
+    <div class="bar-chart" id="bar-chart"></div>
+    <button class="cloture-btn" onclick="ouvrirCloture()">📋 Clôture de la journée</button>
+  </div>
+
+</div>
+
+<!-- FAB -->
+<button class="fab" onclick="openModal()">＋</button>
+
+<!-- MODAL AJOUT PRODUIT -->
+<div class="overlay modal-bg" id="modal-ajout">
+  <div class="modal">
+    <div class="modal-title">➕ Ajouter un produit</div>
+    <div class="form-group">
+      <label class="form-label">Nom du produit</label>
+      <input type="text" class="form-input" id="f-nom" placeholder="Ex: Samsung Galaxy A15">
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Stock actuel</label>
+        <input type="number" class="form-input" id="f-stock" placeholder="0" min="0">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Alerte si &lt;</label>
+        <input type="number" class="form-input" id="f-seuil" placeholder="3" min="1">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Prix vente (FCFA)</label>
+        <input type="number" class="form-input" id="f-prix" placeholder="0">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Icône</label>
+        <select class="select-input" id="f-icon">
+          <option value="📱">📱 Téléphone</option>
+          <option value="🔌">🔌 Chargeur</option>
+          <option value="🎧">🎧 Écouteurs</option>
+          <option value="💻">💻 Laptop</option>
+          <option value="🔋">🔋 Batterie</option>
+          <option value="📷">📷 Caméra</option>
+          <option value="🖥️">🖥️ Écran</option>
+          <option value="⌨️">⌨️ Accessoire</option>
+        </select>
+      </div>
+    </div>
+    <button class="btn-primary" onclick="ajouterProduit()">Ajouter au stock</button>
+    <button class="btn-cancel" onclick="closeModal()">Annuler</button>
+  </div>
+</div>
+
+<!-- MODAL CLÔTURE -->
+<div class="overlay modal-bg" id="modal-cloture">
+  <div class="cloture-inner">
+    <div class="cloture-header">
+      <div class="cloture-icon">📋</div>
+      <div>
+        <div class="cloture-title">Résumé de la journée</div>
+        <div class="cloture-date" id="cloture-date"></div>
+      </div>
+    </div>
+    <div class="cloture-grid" id="cloture-stats"></div>
+    <div class="cloture-section">🏆 Produits les plus vendus</div>
+    <div id="cloture-top"></div>
+    <div class="cloture-section">💡 Conseil</div>
+    <div class="cloture-conseil" id="cloture-conseil"></div>
+    <button class="btn-close-cloture" onclick="fermerCloture()">Fermer</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const DEFAUT = [
+  {id:1,nom:"Samsung Galaxy A15",icon:"📱",stock:2,seuil:3,prix:85000,ref:"SAM-A15",historique:[{type:"Entrée +10",date:"12/05"},{type:"Vente -3",date:"14/05"},{type:"Vente -5",date:"17/05"}]},
+  {id:2,nom:"Chargeur Tecno 65W",icon:"🔌",stock:0,seuil:5,prix:4500,ref:"TCN-CHG65",historique:[{type:"Entrée +20",date:"10/05"},{type:"Vente -20",date:"18/05"}]},
+  {id:3,nom:"Écouteurs Bluetooth",icon:"🎧",stock:8,seuil:4,prix:12000,ref:"BT-EAR01",historique:[{type:"Entrée +15",date:"08/05"},{type:"Vente -7",date:"16/05"}]},
+  {id:4,nom:"iPhone 14 128Go",icon:"📱",stock:1,seuil:2,prix:420000,ref:"APL-14-128",historique:[{type:"Entrée +3",date:"05/05"},{type:"Vente -2",date:"15/05"}]},
+  {id:5,nom:"Câble USB-C 2m",icon:"🔌",stock:25,seuil:10,prix:2000,ref:"CBL-USBC-2",historique:[{type:"Entrée +30",date:"01/05"},{type:"Vente -5",date:"12/05"}]},
+  {id:6,nom:"Batterie Externe 20K",icon:"🔋",stock:4,seuil:5,prix:18000,ref:"BATT-20K",historique:[{type:"Entrée +10",date:"03/05"},{type:"Vente -6",date:"16/05"}]},
+];
+
+function sauvegarder(){ localStorage.setItem('sp_produits',JSON.stringify(produits)); localStorage.setItem('sp_ventes',JSON.stringify(ventesJour)); }
+function charger(){ try{ const p=localStorage.getItem('sp_produits'); const v=localStorage.getItem('sp_ventes'); return{produits:p?JSON.parse(p):DEFAUT,ventes:v?JSON.parse(v):{}}; }catch(e){ return{produits:DEFAUT,ventes:{}}; } }
+
+const _d=charger();
+let produits=_d.produits, ventesJour=_d.ventes, detailOpen=null;
+
+function fmt(n){ return n.toLocaleString('fr-FR')+' F'; }
+function getStatut(p){ if(p.stock===0)return'rupture'; if(p.stock<=p.seuil)return'faible'; return'ok'; }
+
+function renderStats(){
+  const r=produits.filter(p=>p.stock===0).length;
+  const f=produits.filter(p=>p.stock>0&&p.stock<=p.seuil).length;
+  document.getElementById('stat-block').innerHTML=`
+    <div class="stat"><div class="stat-label">Produits</div><div class="stat-val">${produits.length}</div></div>
+    <div class="stat"><div class="stat-label">Rupture</div><div class="stat-val danger">${r}</div></div>
+    <div class="stat"><div class="stat-label">Faible</div><div class="stat-val warn">${f}</div></div>
+    <div class="stat"><div class="stat-label">OK</div><div class="stat-val ok">${produits.filter(p=>p.stock>p.seuil).length}</div></div>`;
+  const critiques=produits.filter(p=>p.stock===0).map(p=>p.nom.split(' ').slice(0,2).join(' '));
+  const banner=document.getElementById('alert-banner');
+  if(critiques.length){ banner.style.display='flex'; document.getElementById('alert-text').textContent='Rupture : '+critiques.join(', ')+' — Commander maintenant'; }
+  else banner.style.display='none';
+}
+
+function renderList(){
+  document.getElementById('product-list').innerHTML=produits.map(p=>{
+    const s=getStatut(p);
+    const sc=s==='rupture'?'danger':s==='faible'?'warn':'ok';
+    const bt=s==='rupture'?'RUPTURE':s==='faible'?'FAIBLE':'OK';
+    return`<div class="product-row ${s}" onclick="showDetail(${p.id})">
+      <div class="prod-icon">${p.icon}</div>
+      <div class="prod-info"><div class="prod-name">${p.nom}</div><div class="prod-ref">${p.ref} · ${fmt(p.prix)}</div></div>
+      <div class="prod-right"><div class="prod-stock ${sc}">${p.stock}</div><div class="prod-unit">unités</div><span class="badge-status badge-${s}">${bt}</span></div>
+    </div>`;
+  }).join('');
+}
+
+function showDetail(id){
+  const p=produits.find(x=>x.id===id); if(!p)return;
+  if(detailOpen===id){closeDetail();return;} detailOpen=id;
+  const s=getStatut(p);
+  const sc=s==='rupture'?'var(--danger)':s==='faible'?'var(--warn)':'var(--accent2)';
+  document.getElementById('detail-panel').innerHTML=`
+    <div class="detail-header"><div class="detail-icon">${p.icon}</div><div><div class="detail-name">${p.nom}</div><div class="detail-ref">${p.ref}</div></div></div>
+    <div class="detail-grid">
+      <div class="detail-stat"><div class="detail-stat-val" style="color:${sc}">${p.stock}</div><div class="detail-stat-lbl">En stock</div></div>
+      <div class="detail-stat"><div class="detail-stat-val" style="color:var(--warn)">${p.seuil}</div><div class="detail-stat-lbl">Seuil alerte</div></div>
+      <div class="detail-stat"><div class="detail-stat-val" style="color:var(--accent);font-size:14px">${fmt(p.prix)}</div><div class="detail-stat-lbl">Prix vente</div></div>
+    </div>
+    <div class="history">Historique</div>
+    ${p.historique.map(h=>`<div class="hist-row"><span>${h.type}</span><span class="hist-date">${h.date}</span></div>`).join('')}
+    <span class="close-btn" onclick="closeDetail()">Fermer ↑</span>`;
+  document.getElementById('detail-panel').classList.add('open');
+  document.getElementById('detail-panel').scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+function closeDetail(){ detailOpen=null; document.getElementById('detail-panel').classList.remove('open'); }
+
+function renderVenteSelect(){
+  document.getElementById('vente-produit').innerHTML='<option value="">-- Choisir un produit --</option>'+
+    produits.filter(p=>p.stock>0).map(p=>`<option value="${p.id}">${p.icon} ${p.nom} (stock: ${p.stock})</option>`).join('');
+}
+
+function updateVente(){
+  const id=parseInt(document.getElementById('vente-produit').value);
+  const qty=parseInt(document.getElementById('vente-qty').value)||1;
+  const summary=document.getElementById('vente-summary');
+  if(!id){summary.style.display='none';return;}
+  const p=produits.find(x=>x.id===id);
+  summary.style.display='block';
+  document.getElementById('vs-prod').textContent=p.nom;
+  document.getElementById('vs-qty').textContent=qty+' unité(s)';
+  document.getElementById('vs-prix').textContent=fmt(p.prix);
+  document.getElementById('vs-total').textContent=fmt(p.prix*qty);
+}
+
+function enregistrerVente(){
+  const id=parseInt(document.getElementById('vente-produit').value);
+  const qty=parseInt(document.getElementById('vente-qty').value)||1;
+  if(!id){showToast('⚠️ Choisir un produit');return;}
+  const p=produits.find(x=>x.id===id);
+  if(qty>p.stock){showToast('❌ Stock insuffisant');return;}
+  p.stock-=qty;
+  const today=new Date().toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit'});
+  p.historique.unshift({type:`Vente -${qty}`,date:today});
+  ventesJour[id]=(ventesJour[id]||0)+qty;
+  renderAll();
+  document.getElementById('vente-produit').value='';
+  document.getElementById('vente-qty').value=1;
+  document.getElementById('vente-summary').style.display='none';
+  showToast(`✅ Vente enregistrée — ${fmt(p.prix*qty)}`);
+}
+
+function renderRapport(){
+  const totalCA=Object.entries(ventesJour).reduce((acc,[id,q])=>{const p=produits.find(x=>x.id===parseInt(id));return acc+(p?p.prix*q:0);},0);
+  const nbU=Object.values(ventesJour).reduce((a,b)=>a+b,0);
+  document.getElementById('rapport-stats').innerHTML=`
+    <div class="rapport-card"><div class="rapport-val">${fmt(totalCA)}</div><div class="rapport-lbl">CA aujourd'hui</div></div>
+    <div class="rapport-card"><div class="rapport-val" style="color:var(--accent2)">${nbU}</div><div class="rapport-lbl">Unités vendues</div></div>
+    <div class="rapport-card"><div class="rapport-val" style="color:var(--danger)">${produits.filter(p=>p.stock===0).length}</div><div class="rapport-lbl">Ruptures</div></div>
+    <div class="rapport-card"><div class="rapport-val" style="color:var(--warn)">${produits.filter(p=>p.stock>0&&p.stock<=p.seuil).length}</div><div class="rapport-lbl">Stocks faibles</div></div>`;
+  const maxS=Math.max(...produits.map(p=>p.stock),1);
+  document.getElementById('bar-chart').innerHTML=produits.map((p,i)=>`
+    <div class="bar-row">
+      <div class="bar-label">${p.icon} ${p.nom.split(' ').slice(0,2).join(' ')}</div>
+      <div class="bar-track"><div class="bar-fill ${i%2?'accent2':''}" style="width:${Math.round(p.stock/maxS*100)}%"></div></div>
+      <div class="bar-val">${p.stock}</div>
+    </div>`).join('');
+}
+
+function ouvrirCloture(){
+  const now=new Date();
+  document.getElementById('cloture-date').textContent=now.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  const totalCA=Object.entries(ventesJour).reduce((acc,[id,q])=>{const p=produits.find(x=>x.id===parseInt(id));return acc+(p?p.prix*q:0);},0);
+  const nbU=Object.values(ventesJour).reduce((a,b)=>a+b,0);
+  const nbTx=Object.keys(ventesJour).filter(id=>ventesJour[id]>0).length;
+  const benefice=Math.round(totalCA*0.18);
+  const panier=nbTx>0?Math.round(totalCA/nbTx):0;
+  document.getElementById('cloture-stats').innerHTML=`
+    <div class="cloture-stat"><div class="cloture-val" style="color:var(--accent2)">${fmt(totalCA)}</div><div class="cloture-lbl">Chiffre d'affaires</div></div>
+    <div class="cloture-stat"><div class="cloture-val" style="color:var(--accent)">${fmt(benefice)}</div><div class="cloture-lbl">Bénéfice estimé (18%)</div></div>
+    <div class="cloture-stat"><div class="cloture-val">${nbU}</div><div class="cloture-lbl">Unités vendues</div></div>
+    <div class="cloture-stat"><div class="cloture-val" style="color:var(--warn)">${fmt(panier)}</div><div class="cloture-lbl">Panier moyen</div></div>`;
+  const top=Object.entries(ventesJour).map(([id,q])=>({p:produits.find(x=>x.id===parseInt(id)),q})).filter(x=>x.p).sort((a,b)=>b.q-a.q).slice(0,3);
+  const medals=['🥇','🥈','🥉'];
+  document.getElementById('cloture-top').innerHTML=top.length?top.map((item,i)=>`
+    <div class="top-product">
+      <span style="font-size:18px">${medals[i]}</span>
+      <div class="top-info">${item.p.icon} ${item.p.nom}</div>
+      <div class="top-qty">${item.q} vendu${item.q>1?'s':''} · ${fmt(item.p.prix*item.q)}</div>
+    </div>`).join(''):'<div style="font-size:13px;color:var(--muted);padding:8px 0">Aucune vente enregistrée.</div>';
+  const ruptures=produits.filter(p=>p.stock===0);
+  const faibles=produits.filter(p=>p.stock>0&&p.stock<=p.seuil);
+  document.getElementById('cloture-conseil').textContent=ruptures.length?`⚠️ ${ruptures.length} produit(s) en rupture : ${ruptures.map(p=>p.nom.split(' ').slice(0,2).join(' ')).join(', ')}. Penser à commander avant demain.`:faibles.length?`📦 ${faibles.length} produit(s) en stock faible. Surveiller de près.`:totalCA>0?`✅ Bonne journée ! Tous les stocks sont corrects.`:`📝 Aucune vente aujourd'hui. Enregistrez vos ventes dans l'onglet Vente.`;
+  document.getElementById('modal-cloture').classList.add('open');
+}
+function fermerCloture(){ document.getElementById('modal-cloture').classList.remove('open'); }
+
+function renderAll(){ renderStats(); renderList(); renderVenteSelect(); renderRapport(); sauvegarder(); }
+
+function showPage(id, btn){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  btn.classList.add('active');
+}
+
+function openModal(){ document.getElementById('modal-ajout').classList.add('open'); }
+function closeModal(){ document.getElementById('modal-ajout').classList.remove('open'); }
+
+function ajouterProduit(){
+  const nom=document.getElementById('f-nom').value.trim();
+  const stock=parseInt(document.getElementById('f-stock').value)||0;
+  const seuil=parseInt(document.getElementById('f-seuil').value)||3;
+  const prix=parseInt(document.getElementById('f-prix').value)||0;
+  const icon=document.getElementById('f-icon').value;
+  if(!nom){showToast('⚠️ Entrer un nom');return;}
+  const id=Date.now();
+  const today=new Date().toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit'});
+  produits.push({id,nom,icon,stock,seuil,prix,ref:'REF-'+id.toString().slice(-4),historique:[{type:`Entrée +${stock}`,date:today}]});
+  renderAll(); closeModal(); showToast(`✅ ${nom} ajouté`);
+  ['f-nom','f-stock','f-seuil','f-prix'].forEach(i=>document.getElementById(i).value='');
+}
+
+function showToast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2500);
+}
+
+function updateClock(){
+  document.getElementById('clock').textContent=new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
+}
+
+function previewBoutique(val){
+  const p=document.getElementById('login-preview');
+  if(val.trim()){p.style.display='block';p.textContent='⚡ '+val.trim();}
+  else p.style.display='none';
+}
+
+function connexion(){
+  const nom=document.getElementById('login-nom').value.trim();
+  const gerant=document.getElementById('login-gerant').value.trim();
+  if(!nom){document.getElementById('login-nom').focus();return;}
+  localStorage.setItem('sp_boutique',nom); localStorage.setItem('sp_gerant',gerant);
+  appliquerBoutique(nom,gerant);
+  document.getElementById('login-screen').classList.remove('open');
+}
+
+function appliquerBoutique(nom,gerant){
+  document.getElementById('nav-brand').textContent='⚡ '+nom;
+  document.getElementById('nav-sub').textContent=gerant?'Gérant : '+gerant:'Boutique Électronique';
+}
+
+// Fermer modals en cliquant dehors
+document.getElementById('modal-ajout').addEventListener('click',function(e){if(e.target===this)closeModal();});
+document.getElementById('modal-cloture').addEventListener('click',function(e){if(e.target===this)fermerCloture();});
+
+// Init
+renderAll(); updateClock(); setInterval(updateClock,30000);
+const _b=localStorage.getItem('sp_boutique');
+if(_b){ appliquerBoutique(_b,localStorage.getItem('sp_gerant')||''); document.getElementById('login-screen').classList.remove('open'); }
+</script>
+</body>
+</html>
